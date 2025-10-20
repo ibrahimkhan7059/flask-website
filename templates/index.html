@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}Welcome - My Website{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="container">
+        <h1 class="hero-title">Welcome to MyWebsite</h1>
+        <p class="hero-subtitle">A modern web application with secure login and database integration</p>
+        {% if 'user_id' not in session %}
+            <div class="mt-4">
+                <a href="{{ url_for('register') }}" class="btn btn-custom btn-lg me-3">
+                    <i class="fas fa-user-plus"></i> Get Started
+                </a>
+                <a href="{{ url_for('login') }}" class="btn btn-outline-light btn-lg">
+                    <i class="fas fa-sign-in-alt"></i> Login
+                </a>
+            </div>
+        {% else %}
+            <div class="mt-4">
+                <a href="{{ url_for('dashboard') }}" class="btn btn-custom btn-lg">
+                    <i class="fas fa-tachometer-alt"></i> Go to Dashboard
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="container py-5">
+    <div class="row">
+        <div class="col-md-4 mb-4">
+            <div class="card card-custom h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-shield-alt fa-3x text-primary mb-3"></i>
+                    <h5 class="card-title">Secure Authentication</h5>
+                    <p class="card-text">Advanced password hashing and secure session management to protect your data.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card card-custom h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-database fa-3x text-success mb-3"></i>
+                    <h5 class="card-title">Database Integration</h5>
+                    <p class="card-text">Powered by SQLite database with SQLAlchemy ORM for reliable data storage.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card card-custom h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-mobile-alt fa-3x text-info mb-3"></i>
+                    <h5 class="card-title">Responsive Design</h5>
+                    <p class="card-text">Modern, mobile-first design that works perfectly on all devices.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
