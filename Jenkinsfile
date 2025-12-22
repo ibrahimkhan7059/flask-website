@@ -27,8 +27,15 @@ pipeline {
             steps {
                 echo 'Installing Python dependencies...'
                 sh '''
-                    python3 -m venv venv || python -m venv venv
+                    # Check Python installation
+                    python3 --version || (echo "Python3 not found, trying python" && python --version)
+                    
+                    # Create virtual environment
+                    python3 -m venv venv || python -m venv venv || virtualenv venv
+                    
+                    # Activate virtual environment and install dependencies
                     . venv/bin/activate
+                    pip install --upgrade pip
                     pip install -r requirements.txt
                 '''
             }
