@@ -91,6 +91,35 @@ def logout():
     flash('You have been logged out!', 'info')
     return redirect(url_for('home'))
 
+@app.route('/health')
+def health_check():
+    """Health check endpoint for Jenkins and monitoring"""
+    try:
+        # Test database connectivity
+        db.session.execute('SELECT 1')
+        return {
+            'status': 'healthy',
+            'timestamp': datetime.utcnow().isoformat(),
+            'version': '1.0.0',
+            'database': 'connected'
+        }, 200
+    except Exception as e:
+        return {
+            'status': 'unhealthy',
+            'timestamp': datetime.utcnow().isoformat(),
+            'error': str(e)
+        }, 500
+
+@app.route('/metrics')
+def metrics():
+    """Basic metrics endpoint for monitoring"""
+    user_count = User.query.count()
+    return {
+        'total_users': user_count,
+        'timestamp': datetime.utcnow().isoformat(),
+        'uptime': 'healthy'
+    }
+
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
