@@ -1,0 +1,42 @@
+groups:
+  - name: jenkins.rules
+    rules:
+      # Alert when Jenkins builds are failing frequently
+      - alert: JenkinsHighFailureRate
+        expr: (increase(default_jenkins_builds_failed_builds_total[1h]) / increase(default_jenkins_builds_total_builds_total[1h])) > 0.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High Jenkins build failure rate"
+          description: "Jenkins build failure rate is above 50% for the last hour"
+
+      # Alert when Jenkins executor queue is growing
+      - alert: JenkinsQueueHigh
+        expr: default_jenkins_executors_queue_length > 5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Jenkins build queue is growing"
+          description: "Jenkins has {{ $value }} builds waiting in queue"
+
+      # Alert when Jenkins is down
+      - alert: JenkinsDown
+        expr: up{job="jenkins"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Jenkins server is down"
+          description: "Jenkins server has been down for more than 2 minutes"
+
+      # Alert when Jenkins memory usage is high
+      - alert: JenkinsHighMemoryUsage
+        expr: (vm_memory_total_used_window_1h{quantile="0.95"} / vm_memory_total_committed_window_1h{quantile="0.95"}) > 0.9
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Jenkins high memory usage"
+          description: "Jenkins memory usage is above 90%"

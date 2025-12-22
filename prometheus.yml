@@ -1,0 +1,47 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - "jenkins_rules.yml"
+
+scrape_configs:
+  # Prometheus self-monitoring
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # Jenkins metrics collection
+  - job_name: 'jenkins'
+    static_configs:
+      - targets: ['56.228.31.59:8080']  # Your actual Jenkins IP
+    metrics_path: '/prometheus'
+    scrape_interval: 30s
+    scrape_timeout: 10s
+
+  # Flask application basic monitoring
+  - job_name: 'flask-app'
+    static_configs:
+      - targets: ['56.228.31.59:5000']
+    metrics_path: '/metrics'
+    scrape_interval: 30s
+    scrape_timeout: 10s
+
+  # System metrics (node_exporter not installed yet)
+  # - job_name: 'node-exporter'
+  #   static_configs:
+  #     - targets: ['56.228.31.59:9100']
+
+  # Grafana self-monitoring
+  - job_name: 'grafana'
+    static_configs:
+      - targets: ['56.228.31.59:3000'] # Your actual Grafana IP
+    metrics_path: '/api/health'
+    scrape_interval: 60s
+
+# Alerting rules
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+          - alertmanager:9093

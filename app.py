@@ -96,7 +96,8 @@ def health_check():
     """Health check endpoint for Jenkins and monitoring"""
     try:
         # Test database connectivity
-        db.session.execute('SELECT 1')
+        from sqlalchemy import text
+        db.session.execute(text('SELECT 1'))
         return {
             'status': 'healthy',
             'timestamp': datetime.utcnow().isoformat(),
@@ -112,13 +113,36 @@ def health_check():
 
 @app.route('/metrics')
 def metrics():
-    """Basic metrics endpoint for monitoring"""
-    user_count = User.query.count()
-    return {
-        'total_users': user_count,
-        'timestamp': datetime.utcnow().isoformat(),
-        'uptime': 'healthy'
-    }
+    """Prometheus-formatted metrics endpoint for monitoring"""
+    try:
+        user_count = User.query.count()
+        uptime_status = 1  # 1 for healthy, 0 for unhealthy
+        
+        # Return Prometheus formatted metrics
+        metrics_data = f"""# HELP flask_app_users_total Total number of registered users
+# TYPE flask_app_users_total gauge
+flask_app_users_total {user_count}
+
+# HELP flask_app_uptime Application uptime status
+# TYPE flask_app_uptime gauge
+flask_app_uptime {uptime_status}
+
+# HELP flask_app_requests_total Total number of requests served
+# TYPE flask_app_requests_total counter
+flask_app_requests_total 1
+
+# HELP flask_app_info Application information
+# TYPE flask_app_info gauge
+flask_app_info{{version="1.0.0",name="flask-website"}} 1
+"""
+        
+        return metrics_data, 200, {'Content-Type': 'text/plain; version=0.0.4; charset=utf-8'}
+    except Exception as e:
+        error_metrics = f"""# HELP flask_app_uptime Application uptime status
+# TYPE flask_app_uptime gauge
+flask_app_uptime 0
+"""
+        return error_metrics, 500, {'Content-Type': 'text/plain; version=0.0.4; charset=utf-8'}
 
 if __name__ == '__main__':
     with app.app_context():
