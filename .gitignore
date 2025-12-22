@@ -72,3 +72,6 @@ coverage/
 
 # Dependencies
 node_modules/
+
+# Docker
+.dockerignore

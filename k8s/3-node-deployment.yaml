@@ -1,0 +1,219 @@
+# 3-Node Kubernetes Deployment for Flask Website
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: flask-app
+  labels:
+    name: flask-app
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: flask-website-config
+  namespace: flask-app
+  labels:
+    app: flask-website
+data:
+  FLASK_ENV: "production"
+  FLASK_DEBUG: "0"
+  SECRET_KEY: "your-super-secret-key-change-this-in-production"
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: flask-website-pvc
+  namespace: flask-app
+  labels:
+    app: flask-website
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 3Gi
+  storageClassName: standard
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flask-website-deployment
+  namespace: flask-app
+  labels:
+    app: flask-website
+spec:
+  replicas: 6  # 6 pods across 3 nodes (2 pods per node)
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 2
+      maxSurge: 2
+  selector:
+    matchLabels:
+      app: flask-website
+  template:
+    metadata:
+      labels:
+        app: flask-website
+    spec:
+      # Spread pods evenly across all 3 nodes
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchExpressions:
+                - key: app
+                  operator: In
+                  values:
+                  - flask-website
+              topologyKey: kubernetes.io/hostname
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 1
+            preference:
+              matchExpressions:
+              - key: node-role.kubernetes.io/worker
+                operator: In
+                values:
+                - "true"
+      containers:
+      - name: flask-website
+        image: mohammadibrahim1260/flask-website:latest
+        ports:
+        - containerPort: 5000
+          name: http
+        envFrom:
+        - configMapRef:
+            name: flask-website-config
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        volumeMounts:
+        - name: database-storage
+          mountPath: /app/instance
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 5000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 5000
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+      volumes:
+      - name: database-storage
+        persistentVolumeClaim:
+          claimName: flask-website-pvc
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: flask-website-service
+  namespace: flask-app
+  labels:
+    app: flask-website
+spec:
+  type: NodePort
+  ports:
+  - port: 5000
+    targetPort: 5000
+    nodePort: 30080
+    protocol: TCP
+    name: http
+  selector:
+    app: flask-website
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: flask-website-clusterip
+  namespace: flask-app
+  labels:
+    app: flask-website
+spec:
+  type: ClusterIP
+  ports:
+  - port: 80
+    targetPort: 5000
+    protocol: TCP
+    name: http
+  selector:
+    app: flask-website
+
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: flask-website-hpa
+  namespace: flask-app
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: flask-website-deployment
+  minReplicas: 3
+  maxReplicas: 12
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: 80
+
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: flask-website-ingress
+  namespace: flask-app
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+    nginx.ingress.kubernetes.io/load-balancer-method: round-robin
+spec:
+  rules:
+  - host: flask-website.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: flask-website-clusterip
+            port:
+              number: 80
+
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: flask-website-pdb
+  namespace: flask-app
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: flask-website

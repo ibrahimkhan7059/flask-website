@@ -1,0 +1,95 @@
+# Apply all Kubernetes resources
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: flask-website-config
+  labels:
+    app: flask-website
+data:
+  FLASK_ENV: "production"
+  FLASK_DEBUG: "0"
+  SECRET_KEY: "your-super-secret-key-change-this-in-production"
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: flask-website-pvc
+  labels:
+    app: flask-website
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  storageClassName: standard
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flask-website-deployment
+  labels:
+    app: flask-website
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: flask-website
+  template:
+    metadata:
+      labels:
+        app: flask-website
+    spec:
+      containers:
+      - name: flask-website
+        image: mohammadibrahim1260/flask-website:latest
+        ports:
+        - containerPort: 5000
+        envFrom:
+        - configMapRef:
+            name: flask-website-config
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        volumeMounts:
+        - name: database-storage
+          mountPath: /app/instance
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 5000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 5000
+          initialDelaySeconds: 5
+          periodSeconds: 5
+      volumes:
+      - name: database-storage
+        persistentVolumeClaim:
+          claimName: flask-website-pvc
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: flask-website-service
+  labels:
+    app: flask-website
+spec:
+  type: NodePort
+  ports:
+  - port: 5000
+    targetPort: 5000
+    nodePort: 30080
+    protocol: TCP
+  selector:
+    app: flask-website

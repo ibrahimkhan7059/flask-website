@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flask-website-deployment
+  labels:
+    app: flask-website
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: flask-website
+  template:
+    metadata:
+      labels:
+        app: flask-website
+    spec:
+      containers:
+      - name: flask-website
+        image: mohammadibrahim1260/flask-website:latest
+        ports:
+        - containerPort: 5000
+        env:
+        - name: FLASK_ENV
+          value: "production"
+        - name: FLASK_DEBUG
+          value: "0"
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        volumeMounts:
+        - name: database-storage
+          mountPath: /app/instance
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 5000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 5000
+          initialDelaySeconds: 5
+          periodSeconds: 5
+      volumes:
+      - name: database-storage
+        persistentVolumeClaim:
+          claimName: flask-website-pvc
