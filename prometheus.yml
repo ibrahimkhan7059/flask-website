@@ -19,8 +19,21 @@ scrape_configs:
     scrape_interval: 30s
     scrape_timeout: 10s
 
-  # Skip Flask and Grafana monitoring for now - focus on Jenkins
-  # They don't have proper metrics endpoints yet
+  # Flask application metrics (with proper endpoint)
+  - job_name: 'flask-app'
+    static_configs:
+      - targets: ['56.228.31.59:5000']
+    metrics_path: '/metrics'
+    scrape_interval: 30s
+    scrape_timeout: 10s
+
+  # Grafana metrics (using proper metrics endpoint)
+  - job_name: 'grafana'
+    static_configs:
+      - targets: ['56.228.31.59:3000']
+    metrics_path: '/metrics'
+    scrape_interval: 60s
+    scrape_timeout: 10s
 
 # Alerting rules
 alerting:
